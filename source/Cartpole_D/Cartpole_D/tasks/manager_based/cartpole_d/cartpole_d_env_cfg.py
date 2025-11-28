@@ -104,7 +104,7 @@ class EventCfg:
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["Revolute_1"]),
+            "asset_cfg": SceneEntityCfg("robot", joint_names=["cart_pole1_rev"]),
             "position_range": (-0.25 * math.pi, 0.25 * math.pi),
             "velocity_range": (-0.25 * math.pi, 0.25 * math.pi),
         },
@@ -114,7 +114,7 @@ class EventCfg:
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["Revolute_2"]),
+            "asset_cfg": SceneEntityCfg("robot", joint_names=["pole1_pole2_rev"]),
             "position_range": (-0.25 * math.pi, 0.25 * math.pi),
             "velocity_range": (-0.25 * math.pi, 0.25 * math.pi),
         },
@@ -134,7 +134,7 @@ class RewardsCfg:
         func=mdp.joint_pos_target_l2,
         weight=-1.0,
         # Check both joints
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["Revolute_1", "Revolute_2"]), "target": 0.0},
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_pole1_rev", "pole1_pole2_rev"]), "target": 0.0},
     )
     # (4) Shaping tasks: lower cart velocity
     cart_vel = RewTerm(
@@ -146,7 +146,7 @@ class RewardsCfg:
     pole_vel = RewTerm(
         func=mdp.joint_vel_l1,
         weight=-0.005,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["Revolute_1", "Revolute_2"])},
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_pole1_rev", "pole1_pole2_rev"])},
     )
 
 
@@ -171,7 +171,7 @@ class TerminationsCfg:
 @configclass
 class CartpoleDEnvCfg(ManagerBasedRLEnvCfg):
     # Scene settings
-    scene: CartpoleDSceneCfg = CartpoleDSceneCfg(num_envs=4096, env_spacing=4.0)
+    scene: CartpoleDSceneCfg = CartpoleDSceneCfg(num_envs=4096, env_spacing=2.0)
     # Basic settings
     observations: ObservationsCfg = ObservationsCfg()
     actions: ActionsCfg = ActionsCfg()

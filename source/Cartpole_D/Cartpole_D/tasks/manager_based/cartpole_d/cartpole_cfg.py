@@ -16,7 +16,7 @@ from isaaclab.assets import ArticulationCfg
 
 CARTPOLE_CFG = ArticulationCfg(
     spawn=sim_utils.UsdFileCfg(
-        usd_path=f"cartpole/cartpole.usd",
+        usd_path=f"Models/cartpole.usd",
         rigid_props=sim_utils.RigidBodyPropertiesCfg(
             rigid_body_enabled=True,
             max_linear_velocity=1000.0,
@@ -32,13 +32,13 @@ CARTPOLE_CFG = ArticulationCfg(
             stabilization_threshold=0.001,
         ),
     ),
-    # joints are [Slider_1, Revolute_1, Revolute_2]
+    # joints are [Slider_1, cart_pole1_rev, pole1_pole2_rev]
     init_state=ArticulationCfg.InitialStateCfg(
-        pos=(0.0, 0.0, 0.5), 
+        pos=(0.0, 0.0, 2.0), 
         joint_pos={
             "Slider_1": 0.0, 
-            "Revolute_1": 0.0, 
-            "Revolute_2": 0.0}
+            "cart_pole1_rev": 0.0, 
+            "pole1_pole2_rev": 0.0}
     ),
     actuators={
         "cart_actuator": ImplicitActuatorCfg(
@@ -48,7 +48,7 @@ CARTPOLE_CFG = ArticulationCfg(
             damping=10.0,
         ),
         "pole_actuator": ImplicitActuatorCfg(
-            joint_names_expr=["Revolute_1", "Revolute_2"], effort_limit_sim=400.0, stiffness=0.0, damping=0.0
+            joint_names_expr=["cart_pole1_rev", "pole1_pole2_rev"], effort_limit_sim=400.0, stiffness=0.0, damping=0.0
         ),
     },
 )
