@@ -40,7 +40,7 @@ class CartpoleDSceneCfg(InteractiveSceneCfg):
     ground = AssetBaseCfg(
         prim_path="/World/ground",
         spawn=sim_utils.GroundPlaneCfg(size=(100.0, 100.0)),
-        init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.0, -0.5)),
+        init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.0, -2.0)),
     )
 
     # robot
@@ -62,7 +62,7 @@ class CartpoleDSceneCfg(InteractiveSceneCfg):
 class ActionsCfg:
     """Action specifications for the MDP."""
 
-    joint_effort = mdp.JointEffortActionCfg(asset_name="robot", joint_names=["Slider_1"], scale=100.0)
+    joint_effort = mdp.JointEffortActionCfg(asset_name="robot", joint_names=["cart_to_rail"], scale=10.0)
 
 
 @configclass
@@ -94,9 +94,9 @@ class EventCfg:
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["Slider_1"]),
-            "position_range": (-1.0, 1.0),
-            "velocity_range": (-0.5, 0.5),
+            "asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"]),
+            "position_range": (-0.5, 0.5),
+            "velocity_range": (-0.1, 0.1),
         },
     )
 
@@ -104,7 +104,7 @@ class EventCfg:
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["cart_pole1_rev"]),
+            "asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart"]),
             "position_range": (-0.25 * math.pi, 0.25 * math.pi),
             "velocity_range": (-0.25 * math.pi, 0.25 * math.pi),
         },
@@ -114,7 +114,7 @@ class EventCfg:
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
-            "asset_cfg": SceneEntityCfg("robot", joint_names=["pole1_pole2_rev"]),
+            "asset_cfg": SceneEntityCfg("robot", joint_names=["pole_2_pole_1_rev"]),
             "position_range": (-0.25 * math.pi, 0.25 * math.pi),
             "velocity_range": (-0.25 * math.pi, 0.25 * math.pi),
         },
@@ -126,27 +126,48 @@ class RewardsCfg:
     """Reward terms for the MDP."""
 
     # (1) Constant running reward
-    alive = RewTerm(func=mdp.is_alive, weight=1.0)
+    # Encourages long-term survival
+    alive = RewTerm(func=mdp.is_alive, weight=2.0)
+
     # (2) Failure penalty
-    terminating = RewTerm(func=mdp.is_terminated, weight=-2.0)
-    # (3) Primary task: keep pole upright
-    pole_pos = RewTerm(
+    terminating = RewTerm(func=mdp.is_terminated, weight=-5.0)
+
+    # (3) Bottom Pole (pole_1_to_cart)
+    # Standard balancing weight (-1.0)
+    pole1_pos = RewTerm(
         func=mdp.joint_pos_target_l2,
-        weight=-1.0,
-        # Check both joints
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_pole1_rev", "pole1_pole2_rev"]), "target": 0.0},
+        weight=-1.0, 
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart"]), "target": 0.0},
     )
-    # (4) Shaping tasks: lower cart velocity
+
+    # (4) Top Pole (pole_2_pole_1_rev) - CRITICAL TASK
+    # HIGHER weight (-2.0) to prioritize the second pole stability
+    pole2_pos = RewTerm(
+        func=mdp.joint_pos_target_l2,
+        weight=-2.0, 
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_2_pole_1_rev"]), "target": 0.0},
+    )
+
+    # (5) Shaping tasks: lower cart velocity
+    # Assuming "cart_to_rail" name is still correct for the linear rail
     cart_vel = RewTerm(
         func=mdp.joint_vel_l1,
         weight=-0.01,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["Slider_1"])},
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"])},
     )
-    # (5) Shaping tasks: lower pole angular velocity
+
+    # (6) Shaping tasks: lower pole angular velocity
+    # Damping for BOTH poles
     pole_vel = RewTerm(
         func=mdp.joint_vel_l1,
         weight=-0.005,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_pole1_rev", "pole1_pole2_rev"])},
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart", "pole_2_pole_1_rev"])},
+    )
+    
+    cart_pos_l2 = RewTerm(
+        func=mdp.joint_pos_target_l2,
+        weight=-0.5, 
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"]), "target": 0.0},
     )
 
 
@@ -159,7 +180,15 @@ class TerminationsCfg:
     # (2) Cart out of bounds
     cart_out_of_bounds = DoneTerm(
         func=mdp.joint_pos_out_of_manual_limit,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["Slider_1"]), "bounds": (-3.0, 3.0)},
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"]), "bounds": (-1.45, 1.45)},
+    )
+    
+    velocity_limit = DoneTerm(
+        func=mdp.joint_vel_out_of_manual_limit,
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart", "pole_2_pole_1_rev"]),
+            "max_velocity": 15.0,
+        },
     )
 
 
@@ -171,7 +200,7 @@ class TerminationsCfg:
 @configclass
 class CartpoleDEnvCfg(ManagerBasedRLEnvCfg):
     # Scene settings
-    scene: CartpoleDSceneCfg = CartpoleDSceneCfg(num_envs=4096, env_spacing=2.0)
+    scene: CartpoleDSceneCfg = CartpoleDSceneCfg(num_envs=4096, env_spacing=3.2)
     # Basic settings
     observations: ObservationsCfg = ObservationsCfg()
     actions: ActionsCfg = ActionsCfg()
@@ -184,10 +213,10 @@ class CartpoleDEnvCfg(ManagerBasedRLEnvCfg):
     def __post_init__(self) -> None:
         """Post initialization."""
         # general settings
-        self.decimation = 2
-        self.episode_length_s = 5
+        self.decimation = 4
+        self.episode_length_s = 25
         # viewer settings
-        self.viewer.eye = (4.0, 0.0, 2.0)
+        self.viewer.eye = (10.0, 0.0, 2.0)
         # simulation settings
-        self.sim.dt = 1 / 120
+        self.sim.dt = 1 / 240
         self.sim.render_interval = self.decimation
