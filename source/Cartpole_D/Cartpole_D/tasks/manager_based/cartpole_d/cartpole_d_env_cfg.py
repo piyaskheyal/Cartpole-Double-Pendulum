@@ -89,34 +89,40 @@ class ObservationsCfg:
 class EventCfg:
     """Configuration for events."""
 
-    # reset
+    # reset cart: Use more of your 3m rail!
     reset_cart_position = EventTerm(
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
             "asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"]),
-            "position_range": (-0.5, 0.5),
+            # CHANGED: Spawn anywhere between -1.0 and 1.0 to learn robustness
+            "position_range": (-1.0, 1.0), 
             "velocity_range": (-0.1, 0.1),
         },
     )
 
+    # reset Pole 1: Start at 180 degrees (math.pi)
     reset_pole_position = EventTerm(
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
             "asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart"]),
-            "position_range": (-0.25 * math.pi, 0.25 * math.pi),
-            "velocity_range": (-0.25 * math.pi, 0.25 * math.pi),
+            # CHANGED: Center around PI (3.14). 
+            # Range is tiny (+/- 0.1 rad) to give it an "Easy Start"
+            "position_range": (math.pi - 0.1, math.pi + 0.1),
+            "velocity_range": (-0.1, 0.1),
         },
     )
     
+    # reset Pole 2: Start at 0 degrees
     reset_pole_2_position = EventTerm(
         func=mdp.reset_joints_by_offset,
         mode="reset",
         params={
             "asset_cfg": SceneEntityCfg("robot", joint_names=["pole_2_pole_1_rev"]),
-            "position_range": (-0.25 * math.pi, 0.25 * math.pi),
-            "velocity_range": (-0.25 * math.pi, 0.25 * math.pi),
+            # CHANGED: Keep this at 0, but make range narrow for easy start
+            "position_range": (-0.1, 0.1),
+            "velocity_range": (-0.1, 0.1),
         },
     )
 
@@ -126,44 +132,40 @@ class RewardsCfg:
     """Reward terms for the MDP."""
 
     # (1) Constant running reward
-    # Encourages long-term survival
-    alive = RewTerm(func=mdp.is_alive, weight=2.0)
+    alive = RewTerm(func=mdp.is_alive, weight=0.0)
 
     # (2) Failure penalty
-    terminating = RewTerm(func=mdp.is_terminated, weight=-5.0)
+    terminating = RewTerm(func=mdp.is_terminated, weight=-50.0)
 
     # (3) Bottom Pole (pole_1_to_cart)
-    # Standard balancing weight (-1.0)
     pole1_pos = RewTerm(
         func=mdp.joint_pos_target_l2,
         weight=-1.0, 
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart"]), "target": 0.0},
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart"]), "target": math.pi},
     )
 
-    # (4) Top Pole (pole_2_pole_1_rev) - CRITICAL TASK
-    # HIGHER weight (-2.0) to prioritize the second pole stability
+    # (4) Top Pole (pole_2_pole_1_rev)
     pole2_pos = RewTerm(
         func=mdp.joint_pos_target_l2,
         weight=-2.0, 
         params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_2_pole_1_rev"]), "target": 0.0},
     )
 
-    # (5) Shaping tasks: lower cart velocity
-    # Assuming "cart_to_rail" name is still correct for the linear rail
+    # (5) Cart Velocity (Style)
     cart_vel = RewTerm(
         func=mdp.joint_vel_l1,
         weight=-0.01,
         params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"])},
     )
 
-    # (6) Shaping tasks: lower pole angular velocity
-    # Damping for BOTH poles
+    # (6) Pole Velocity (Style)
     pole_vel = RewTerm(
         func=mdp.joint_vel_l1,
         weight=-0.005,
         params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart", "pole_2_pole_1_rev"])},
     )
     
+    # (7) Centering
     cart_pos_l2 = RewTerm(
         func=mdp.joint_pos_target_l2,
         weight=-0.5, 
