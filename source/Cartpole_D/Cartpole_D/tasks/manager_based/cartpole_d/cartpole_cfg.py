@@ -53,8 +53,8 @@ CARTPOLE_CFG = ArticulationCfg(
             effort_limit_sim=200.0, 
             stiffness=0.0, 
             damping=0.1,
-            friction=0.3,
-            dynamic_friction=0.25,
+            friction=0.01,
+            dynamic_friction=0.005,
         ),
     },
 )
