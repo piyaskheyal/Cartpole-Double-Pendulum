@@ -16,7 +16,7 @@ from isaaclab.assets import ArticulationCfg
 
 CARTPOLE_CFG = ArticulationCfg(
     spawn=sim_utils.UsdFileCfg(
-        usd_path=f"Models/Dbl_pendulum/cartpole.usd",
+        usd_path=f"Models/Dbl_pendulum/cartpole_d.usd",
         rigid_props=sim_utils.RigidBodyPropertiesCfg(
             rigid_body_enabled=True,
             max_linear_velocity=10.0,
@@ -44,13 +44,17 @@ CARTPOLE_CFG = ArticulationCfg(
             joint_names_expr=["cart_to_rail"],
             effort_limit_sim=100.0,
             stiffness=0.0,
-            damping=10.0,
+            damping=1.0,
+            friction=0.2,
+            dynamic_friction=0.15,
         ),
         "pole_actuator": ImplicitActuatorCfg(
             joint_names_expr=["pole_1_to_cart", "pole_2_pole_1_rev"], 
             effort_limit_sim=200.0, 
             stiffness=0.0, 
-            damping=0.1 
+            damping=0.1,
+            friction=0.3,
+            dynamic_friction=0.25,
         ),
     },
 )

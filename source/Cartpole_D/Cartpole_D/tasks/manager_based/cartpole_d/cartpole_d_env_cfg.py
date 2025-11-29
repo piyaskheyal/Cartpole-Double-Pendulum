@@ -109,7 +109,7 @@ class EventCfg:
             "asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart"]),
             # CHANGED: Center around PI (3.14). 
             # Range is tiny (+/- 0.1 rad) to give it an "Easy Start"
-            "position_range": (math.pi - 0.1, math.pi + 0.1),
+            "position_range": (- 0.1, 0.1),
             "velocity_range": (-0.1, 0.1),
         },
     )
@@ -141,7 +141,7 @@ class RewardsCfg:
     pole1_pos = RewTerm(
         func=mdp.joint_pos_target_l2,
         weight=-1.0, 
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart"]), "target": math.pi},
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart"]), "target": 0.0},
     )
 
     # (4) Top Pole (pole_2_pole_1_rev)
@@ -154,14 +154,14 @@ class RewardsCfg:
     # (5) Cart Velocity (Style)
     cart_vel = RewTerm(
         func=mdp.joint_vel_l1,
-        weight=-0.01,
+        weight=-0.0001,
         params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"])},
     )
 
     # (6) Pole Velocity (Style)
     pole_vel = RewTerm(
         func=mdp.joint_vel_l1,
-        weight=-0.005,
+        weight=-0.0001,
         params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart", "pole_2_pole_1_rev"])},
     )
     
