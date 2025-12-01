@@ -151,19 +151,19 @@ class RewardsCfg:
         params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_2_pole_1_rev"]), "target": 0.0},
     )
 
-    # (5) Cart Velocity (Style)
-    cart_vel = RewTerm(
-        func=mdp.joint_vel_l1,
-        weight=-0.0001,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"])},
-    )
+    # # (5) Cart Velocity (Style)
+    # cart_vel = RewTerm(
+    #     func=mdp.joint_vel_l1,
+    #     weight=-0.0001,
+    #     params={"asset_cfg": SceneEntityCfg("robot", joint_names=["cart_to_rail"])},
+    # )
 
-    # (6) Pole Velocity (Style)
-    pole_vel = RewTerm(
-        func=mdp.joint_vel_l1,
-        weight=-0.0001,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart", "pole_2_pole_1_rev"])},
-    )
+    # # (6) Pole Velocity (Style)
+    # pole_vel = RewTerm(
+    #     func=mdp.joint_vel_l1,
+    #     weight=-0.0001,
+    #     params={"asset_cfg": SceneEntityCfg("robot", joint_names=["pole_1_to_cart", "pole_2_pole_1_rev"])},
+    # )
     
     # (7) Centering
     cart_pos_l2 = RewTerm(
